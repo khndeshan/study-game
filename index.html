@@ -1,0 +1,1008 @@
+<!doctype html>
+<html lang="si">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>StudyQuest — Gamified Study App</title>
+  <style>
+
+@media (max-width:600px){
+  .app{grid-template-columns:1fr; padding-bottom:180px;}
+  .panel{width:100%;}
+  .main{width:100%;}
+  .wheel{width:140px;height:140px;}
+  .flashcard{height:120px;font-size:16px;}
+}
+
+/* Floating action button */
+.fab{
+  position:fixed;bottom:16px;right:16px;width:56px;height:56px;border-radius:50%;
+  background:linear-gradient(135deg,#34d399,#60a5fa);
+  display:flex;align-items:center;justify-content:center;color:#012;font-size:24px;cursor:pointer;
+  box-shadow:0 6px 16px rgba(0,0,0,0.5);z-index:9999;
+}
+
+/* Root Colors */
+:root{
+  --bg:#0f1724;
+  --card:#0b1220;
+  --accent:#6ee7b7;
+  --muted:#9aa6b2;
+  --glass: rgba(255,255,255,0.03);
+  --glass-2: rgba(255,255,255,0.02);
+}
+
+*{box-sizing:border-box}
+
+body{
+  margin:0;
+  font-family:Inter,system-ui,Segoe UI,Roboto,"Noto Sans",sans-serif;
+  background:linear-gradient(180deg,#071026 0%, #0b1b2a 100%);
+  color:#e6eef6;
+  -webkit-font-smoothing:antialiased;
+  min-height:100vh;
+  display:flex;
+  align-items:flex-start;
+  justify-content:center;
+  padding:24px;
+}
+
+.app{
+  width:100%;
+  max-width:1100px;
+  display:grid;
+  grid-template-columns: 360px 1fr;
+  gap:20px;
+}
+
+/* Left Column */
+.panel{
+  background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+  border:1px solid rgba(255,255,255,0.04);
+  padding:18px;
+  border-radius:12px;
+  box-shadow:0 6px 18px rgba(2,6,23,0.6);
+  backdrop-filter: blur(6px);
+}
+.profile{
+  display:flex;
+  gap:12px;
+  align-items:center;
+  margin-bottom:14px;
+}
+.avatar{
+  width:64px;height:64px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#4fd1c5);
+  display:flex;align-items:center;justify-content:center;font-weight:700;color:#012;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+  font-size:20px;
+}
+.pinfo h3{margin:0;font-size:18px}
+.pinfo p{margin:2px 0 0;color:var(--muted);font-size:13px}
+
+.xp-bar{
+  margin-top:12px;
+  background:var(--glass-2);
+  border-radius:10px;padding:8px;
+}
+.progress{
+  height:12px;background:linear-gradient(90deg,var(--accent),#34d399);border-radius:8px;width:0%;
+  transition:width .5s ease;
+}
+.stats{display:flex;gap:8px;margin-top:10px}
+.stat{flex:1;background:var(--glass);padding:10px;border-radius:8px;text-align:center}
+.stat small{display:block;color:var(--muted);font-size:12px}
+.stat strong{display:block;font-size:18px;margin-top:6px}
+
+/* Quests List */
+.quests{margin-top:16px}
+.quest{display:flex;align-items:center;gap:8px;padding:8px;border-radius:8px;background:var(--glass-2);margin-bottom:8px}
+.quest .title{flex:1}
+.btn{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:8px 10px;border-radius:8px;color:var(--accent);cursor:pointer}
+.btn.ghost{background:transparent;border:1px dashed rgba(255,255,255,0.03);color:var(--muted)}
+
+/* Right Column */
+.main{
+  display:flex;flex-direction:column;gap:16px;
+}
+.grid{
+  display:grid;
+  grid-template-columns:repeat(2,1fr);
+  gap:14px;
+}
+.card{
+  padding:16px;
+  border-radius:12px;
+  background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+  border:1px solid rgba(255,255,255,0.03);
+}
+.card h4{margin:0 0 12px 0}
+
+/* Wheel */
+.wheel-wrap{display:flex;gap:14px;align-items:center}
+.wheel{width:180px;height:180px;border-radius:50%;background:conic-gradient(#ffd, #fbe, #fcd, #fff);display:flex;align-items:center;justify-content:center;cursor:pointer; user-select:none;transform:rotate(0);transition:transform 3s cubic-bezier(.2,.9,.2,1)}
+.wheel .center{width:60px;height:60px;border-radius:50%;background:var(--card);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--accent)}
+
+/* Flashcards */
+.flashcard{
+  height:150px;border-radius:10px;background:var(--card);display:flex;align-items:center;justify-content:center;font-size:18px;text-align:center;padding:12px;
+  cursor:pointer;user-select:none;transition:transform .3s ease, box-shadow .2s ease;
+}
+
+/* Modal */
+.modal{
+  position:fixed;left:0;top:0;right:0;bottom:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,0.6);
+}
+.modal.show{display:flex}
+.modal .box{width:420px;padding:18px;border-radius:12px;background:linear-gradient(180deg,#071025,#0a1722);border:1px solid rgba(255,255,255,0.04)}
+
+/* footer small */
+.small{font-size:13px;color:var(--muted);margin-top:6px}
+
+/* responsive */
+@media (max-width:980px){
+  .app{grid-template-columns:1fr; padding-bottom:120px}
+  .grid{grid-template-columns:1fr}
+}
+
+/* ====== Neon Pomodoro Timer ====== */
+.card.pomodoro {
+  background: #0f1724;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 0 20px rgba(0,255,128,0.5), 0 0 40px rgba(0,255,128,0.3);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+  color: #0ff;
+  border: 1px solid rgba(0,255,128,0.3);
+  transition: all 0.3s ease;
+}
+
+/* Timer Display */
+#pomoTimer {
+  font-size:48px;
+  font-weight:700;
+  color:#00fff7;
+  text-shadow:
+    0 0 5px #00fff7,
+    0 0 10px #00fff7,
+    0 0 20px #00fff7,
+    0 0 40px #00fff7;
+  background: rgba(0,0,0,0.2);
+  padding: 16px 32px;
+  border-radius:12px;
+  box-shadow: 0 0 15px #00fff7 inset, 0 4px 12px rgba(0,0,0,0.3);
+  transition: all 0.3s ease;
+}
+
+/* Timer pulse animation while running */
+.timer-running {
+  animation: neonPulse 1.5s infinite alternate;
+}
+
+@keyframes neonPulse {
+  0%, 100% {
+    text-shadow:
+      0 0 5px #00fff7,
+      0 0 10px #00fff7,
+      0 0 20px #00fff7,
+      0 0 40px #00fff7;
+  }
+  50% {
+    text-shadow:
+      0 0 10px #00fff7,
+      0 0 20px #00fff7,
+      0 0 30px #00fff7,
+      0 0 50px #00fff7;
+  }
+}
+
+/* Inputs */
+.card.pomodoro input[type=number] {
+  width: 60px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid #00fff7;
+  background: rgba(0,255,255,0.05);
+  color: #0ff;
+  text-align: center;
+  box-shadow: 0 0 8px rgba(0,255,255,0.3);
+}
+
+/* Buttons */
+.card.pomodoro .btn {
+  padding: 8px 16px;
+  border-radius: 10px;
+  border: none;
+  font-weight: 600;
+  cursor: pointer;
+  background: linear-gradient(135deg, #00fff7, #00ff84);
+  color: #012;
+  box-shadow: 0 0 10px #00fff7, 0 0 20px #00fff7 inset;
+  transition: all 0.2s ease;
+}
+.card.pomodoro .btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 20px #00fff7, 0 0 40px #00fff7 inset;
+}
+.card.pomodoro .btn.ghost {
+  background: transparent;
+  border: 1px solid #00fff7;
+  color: #0ff;
+  box-shadow: 0 0 10px #00fff7;
+}
+
+</style>
+
+<body>
+  <div class="app" id="app">
+    <!-- LEFT -->
+    <div class="panel">
+      <div class="profile">
+        <div class="avatar" id="avatar">N</div>
+        <div class="pinfo">
+          <h3 id="playerName">Numantha</h3>
+          <p id="levelLabel">Level 1 — Rookie</p>
+          <div class="xp-bar" title="XP progress">
+            <div class="progress" id="progress"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stats">
+        <div class="stat">
+          <small>Total XP</small>
+          <strong id="xpVal">0</strong>
+        </div>
+        <div class="stat">
+          <small>Level</small>
+          <strong id="levelVal">1</strong>
+        </div>
+        <div class="stat">
+          <small>Badges</small>
+          <strong id="badgesVal">0</strong>
+        </div>
+      </div>
+
+      <div class="quests">
+        <h4 style="margin:12px 0 8px 0">Daily Quests</h4>
+        <div id="questList"></div>
+        <button class="btn ghost" id="resetDay">Reset Day (for testing)</button>
+      </div>
+
+      <div style="margin-top:12px">
+        <h4 style="margin:0 0 8px 0">Quick Add Quest</h4>
+        <div style="display:flex;gap:8px">
+          <input id="newQuestText" placeholder="e.g. 30min Maths" style="flex:1;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit" />
+          <input id="newQuestXP" placeholder="XP" style="width:64px;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit" />
+          <button class="btn" id="addQuest">Add</button>
+        </div>
+        <div class="small">Quests saved locally in your browser.</div>
+      </div>
+    </div>
+
+    <!-- RIGHT -->
+    <div class="main">
+      <div class="grid">
+        <div class="card">
+          <h4>Spin Wheel (Finish a session → Spin)</h4>
+          <div class="wheel-wrap">
+            <div class="wheel" id="wheel" title="Click to spin">
+              <div class="center">SPIN</div>
+            </div>
+            <div>
+              <div><strong id="lastSpin">Last: —</strong></div>
+              <div class="small">Prizes: +5/10/20 XP, 5 min break, Snack, Mini Game</div>
+            </div>
+          </div>
+        </div>
+
+     <div class="card">
+  <h4>Weekly Streak & Calendar</h4>
+
+  <div style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;">
+    <div>
+      <strong>Current Streak:</strong> <span id="streakCount">0</span> days
+    </div>
+    <div>
+      <strong>Longest Streak:</strong> <span id="longestStreak">0</span> days
+    </div>
+  </div>
+
+  <div id="calendar" style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px;"></div>
+  <div class="small">Green = Studied, Red = Missed</div>
+</div>
+
+
+        <div class="card">
+          <h4>Boss Battle (Weekly)</h4>
+          <p class="small">Click to fight the boss — requires 100 XP training points to attempt (configurable).</p>
+          <button class="btn" id="bossBtn">Fight Boss</button>
+          <div id="bossResult" class="small" style="margin-top:10px"></div>
+        </div>
+
+<div class="card pomodoro">
+  <h4>Pomodoro Timer</h4>
+  <label>Focus (min): <input id="focusTimeInput" type="number" value="25" min="1" /></label>
+  <label>Break (min): <input id="breakTimeInput" type="number" value="5" min="1" /></label>
+  <div id="pomoTimer">25:00</div>
+  <div style="display:flex;gap:8px;justify-content:center;">
+    <button class="btn" id="pomoStart">Start</button>
+    <button class="btn ghost" id="pomoReset">Reset</button>
+  </div>
+  <div class="small" id="pomoStatus">Focus session ready</div>
+</div>
+
+
+        <div class="card">
+          <h4>Flashcard Battle</h4>
+          <div id="flashcard" class="flashcard">Click to flip card</div>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button class="btn" id="cardCorrect">Correct (+15 XP)</button>
+            <button class="btn ghost" id="cardWrong">Wrong</button>
+            <button class="btn ghost" id="shuffleCards">Shuffle</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h4>Settings & Progress</h4>
+          <div class="small">Level formula: XP required grows with level (configurable in code).</div>
+          <div style="margin-top:10px">
+            <button class="btn" id="exportData">Export Save</button>
+            <button class="btn ghost" id="importData">Import Save</button>
+            <button class="btn ghost" id="clearData">Clear All</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h4>Activity Log</h4>
+        <div id="log" style="max-height:160px;overflow:auto;font-size:14px;color:var(--muted);padding-top:6px"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Boss modal -->
+  <div class="modal" id="modal">
+    <div class="box">
+      <h3 id="modalTitle">Boss Battle</h3>
+      <p id="modalBody">...</p>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+        <button class="btn ghost" id="modalClose">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /***********************
+     * StudyQuest App JS
+     * Single-file, easy to extend
+     ***********************/
+
+    /* ========== Config ========== */
+    const CONFIG = {
+      startingXP: 0,
+      startingLevel: 1,
+      // XP needed function: base * level^exponent
+      xpBase: 80,
+      xpExp: 1.45,
+      // Boss requirements
+      bossRequiredXP: 100,
+      // Spin wheel prizes
+      spinPrizes: [
+        {label: "+5 XP", fn: ()=>addXP(5)},
+        {label: "+10 XP", fn: ()=>addXP(10)},
+        {label: "+20 XP", fn: ()=>addXP(20)},
+        {label: "5 min break", fn: ()=>logActivity("Take a 5 minute break!")},
+        {label: "Snack time", fn: ()=>logActivity("Snack unlocked 🍪")},
+        {label: "Mini game", fn: ()=>logActivity("Play a mini-game!")}
+      ],
+      defaultQuests: [
+        {id:genId(), title:"20 mins Math practice", xp:10, done:false},
+        {id:genId(), title:"Revise Science notes (15m)", xp:12, done:false},
+        {id:genId(), title:"English vocabulary (10 cards)", xp:8, done:false}
+      ],
+      flashcards: [
+        {q:"What is 7×8?", a:"56"},
+        {q:"H₂O is chemical name for?", a:"Water"},
+        {q:"Past of 'go'?", a:"Went"},
+        {q:"Capital of Sri Lanka?", a:"Sri Jayawardenepura Kotte / Colombo"}
+      ]
+    };
+
+    /* ========== Utilities ========== */
+    function genId(){ return 'id'+Math.random().toString(36).slice(2,9) }
+    function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+
+    /* ========== Storage ========== */
+    const STORAGE_KEY = 'studyquest-save-v1';
+    function saveState(state){
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+    function loadState(){
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(!raw) return null;
+      try{ return JSON.parse(raw) }catch(e){ return null }
+    }
+
+    /* ========== App State ========== */
+    let state = {
+      name: 'Numantha',
+      xp: CONFIG.startingXP,
+      level: CONFIG.startingLevel,
+      badges: [],
+      quests: CONFIG.defaultQuests.slice(),
+      log: [],
+      lastSpin: null,
+      flashIndex: 0,
+      flashCards: CONFIG.flashcards.slice(),
+      dayKey: todayKey()
+    };
+
+    // Ensure persisted state loaded
+    const saved = loadState();
+    if(saved && saved.dayKey === todayKey()){
+      state = Object.assign(state, saved);
+    } else if(saved){
+      // if day changed, keep progress but reset daily quests only if they are marked daily
+      state = Object.assign(state, saved);
+      // reset daily quest dones
+      state.quests = (saved.quests || CONFIG.defaultQuests.slice()).map(q=>({...q, done:false}));
+      state.dayKey = todayKey();
+    }
+
+    /* ========== DOM refs ========== */
+    const xpVal = document.getElementById('xpVal');
+    const levelVal = document.getElementById('levelVal');
+    const badgesVal = document.getElementById('badgesVal');
+    const progressEl = document.getElementById('progress');
+    const levelLabel = document.getElementById('levelLabel');
+    const questList = document.getElementById('questList');
+    const logEl = document.getElementById('log');
+    const wheel = document.getElementById('wheel');
+    const lastSpin = document.getElementById('lastSpin');
+    const flashcardEl = document.getElementById('flashcard');
+    const bossBtn = document.getElementById('bossBtn');
+    const bossResult = document.getElementById('bossResult');
+    const modal = document.getElementById('modal');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalBody = document.getElementById('modalBody');
+
+    /* ========== Core functions ========== */
+    function xpForLevel(L){
+      // XP required to reach next level from previous threshold
+      // Use formula: base * L^exp
+      return Math.floor(CONFIG.xpBase * Math.pow(L, CONFIG.xpExp));
+    }
+
+    function totalXpToReachLevel(L){
+      // total cumulative XP required to be at level L (starting at level 1 -> 0)
+      let total = 0;
+      for(let i=1;i< L;i++) total += xpForLevel(i);
+      return total;
+    }
+
+    function recalcLevel(){
+      // compute level based on xp
+      let L = 1;
+      while(state.xp >= totalXpToReachLevel(L+1)) L++;
+      state.level = L;
+    }
+
+    function addXP(amount, reason){
+      amount = Math.max(0, Math.floor(amount));
+      if(amount === 0) return;
+      state.xp += amount;
+      recalcLevel();
+      saveState(state);
+      renderAll();
+      logActivity(`+${amount} XP${reason? ' — '+reason:''}`);
+    }
+
+    function logActivity(text){
+      const time = new Date().toLocaleTimeString();
+      state.log.unshift(`[${time}] ${text}`);
+      if(state.log.length > 200) state.log.length = 200;
+      saveState(state);
+      renderLog();
+    }
+
+    /* ========== Quests ========== */
+    function renderQuests(){
+      questList.innerHTML = '';
+      state.quests.forEach(q=>{
+        const el = document.createElement('div');
+        el.className = 'quest';
+        el.innerHTML = `
+          <div style="width:18px;display:flex;align-items:center;justify-content:center">
+            <input type="checkbox" ${q.done ? 'checked' : ''} data-id="${q.id}" />
+          </div>
+          <div class="title">${escapeHtml(q.title)} <div style="font-size:12px;color:var(--muted)">${q.xp} XP</div></div>
+          <div><button class="btn" data-id="${q.id}">Claim</button></div>
+        `;
+        // checkbox toggle
+        el.querySelector('input').addEventListener('change', (ev)=>{
+          q.done = ev.target.checked;
+          saveState(state);
+          renderQuests();
+        });
+        // claim
+        el.querySelector('button').addEventListener('click', ()=>{
+          if(q.done){
+            addXP(q.xp, `Quest: ${q.title}`);
+            q.done = false; // mark claimed, not done
+            saveState(state);
+            renderQuests();
+          } else {
+            logActivity('Complete the quest first to claim XP.');
+          }
+        });
+        questList.appendChild(el);
+      });
+    }
+
+    /* ========== Flashcards ========== */
+    function renderFlashcard(){
+      const card = state.flashCards[state.flashIndex % state.flashCards.length];
+      flashcardEl.textContent = card.q;
+      flashcardEl.dataset.showing = 'question';
+    }
+    function flipFlashcard(){
+      const card = state.flashCards[state.flashIndex % state.flashCards.length];
+      if(flashcardEl.dataset.showing === 'question'){
+        flashcardEl.textContent = card.a;
+        flashcardEl.dataset.showing = 'answer';
+      } else {
+        state.flashIndex = (state.flashIndex + 1) % state.flashCards.length;
+        renderFlashcard();
+      }
+    }
+    document.getElementById('cardCorrect').addEventListener('click', ()=>{
+      addXP(15, 'Flashcard victory');
+      state.flashIndex = (state.flashIndex + 1) % state.flashCards.length;
+      renderFlashcard();
+    });
+    document.getElementById('cardWrong').addEventListener('click', ()=>{
+      logActivity('Flashcard: try again.');
+      state.flashIndex = (state.flashIndex + 1) % state.flashCards.length;
+      renderFlashcard();
+    });
+    document.getElementById('shuffleCards').addEventListener('click', ()=>{
+      shuffle(state.flashCards);
+      renderFlashcard();
+    });
+    flashcardEl.addEventListener('click', flipFlashcard);
+
+    /* ========== Wheel ========== */
+    let spinning = false;
+    wheel.addEventListener('click', ()=>{
+      if(spinning) return;
+      spinning = true;
+      const spinCount = Math.floor(Math.random()*6)+6; // random rotations
+      const prizeIndex = Math.floor(Math.random()*CONFIG.spinPrizes.length);
+      const angle = 360*spinCount + (360/CONFIG.spinPrizes.length)*prizeIndex + (Math.random()*20-10);
+      wheel.style.transition = 'transform 3s cubic-bezier(.2,.9,.2,1)';
+      wheel.style.transform = `rotate(${angle}deg)`;
+      setTimeout(()=>{
+        spinning = false;
+        wheel.style.transition = '';
+        wheel.style.transform = `rotate(${(360/CONFIG.spinPrizes.length)*prizeIndex}deg)`; // persist final pos
+        const prize = CONFIG.spinPrizes[prizeIndex];
+        lastSpin.textContent = `Last: ${prize.label}`;
+        state.lastSpin = prize.label;
+        saveState(state);
+        prize.fn();
+      }, 3100);
+    });
+
+    /* ========== Boss Battle ========== */
+    bossBtn.addEventListener('click', ()=>{
+      if(state.xp < CONFIG.bossRequiredXP){
+        bossResult.textContent = `Need ${CONFIG.bossRequiredXP} XP to attempt boss.`;
+        return;
+      }
+      // Simple fight mechanic: chance based on level and random
+      const playerPower = state.level * 10 + Math.random()*50;
+      const bossPower = 60 + Math.random()*80;
+      const win = playerPower >= bossPower;
+      if(win){
+        addXP(50, 'Boss defeated');
+        state.badges.push({id:genId(), name:'Boss Slayer'});
+        logActivity('Boss defeated! Badge unlocked.');
+        showModal('Boss Defeated!', `You beat the boss! +50 XP and a badge unlocked.`);
+      } else {
+        addXP(8, 'Boss attempt (partial)');
+        logActivity('Boss resisted you — keep training!');
+        showModal('Boss Fight — You Lost', `The boss was too strong this time. You gained 8 XP for effort. Train more and try again.`);
+      }
+      saveState(state);
+      renderAll();
+    });
+
+    /* ========== Modal ========== */
+    function showModal(title, body){
+      modalTitle.textContent = title;
+      modalBody.textContent = body;
+      modal.classList.add('show');
+    }
+    document.getElementById('modalClose').addEventListener('click', ()=> modal.classList.remove('show'));
+    modal.addEventListener('click', (e)=>{ if(e.target===modal) modal.classList.remove('show') });
+
+    /* ========== Export / Import / Clear ========== */
+    document.getElementById('exportData').addEventListener('click', ()=>{
+      const data = JSON.stringify(state, null, 2);
+      const blob = new Blob([data], {type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'studyquest-save.json'; a.click();
+      URL.revokeObjectURL(url);
+    });
+    document.getElementById('importData').addEventListener('click', ()=>{
+      const text = prompt('Paste JSON save data here:');
+      if(!text) return;
+      try{
+        const parsed = JSON.parse(text);
+        state = Object.assign(state, parsed);
+        saveState(state);
+        renderAll();
+        alert('Imported!');
+      }catch(e){ alert('Invalid JSON') }
+    });
+    document.getElementById('clearData').addEventListener('click', ()=>{
+      if(!confirm('Clear all saved data?')) return;
+      localStorage.removeItem(STORAGE_KEY);
+      location.reload();
+    });
+
+    /* ========== Utilities cont. ========== */
+    function shuffle(a){
+      for(let i=a.length-1;i>0;i--){
+        const j = Math.floor(Math.random()*(i+1));
+        [a[i],a[j]] = [a[j],a[i]];
+      }
+    }
+    function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])) }
+
+    /* ========== UI Render ========== */
+    function renderStats(){
+      xpVal.textContent = state.xp;
+      levelVal.textContent = state.level;
+      badgesVal.textContent = state.badges.length;
+      const nextLevelTotal = totalXpToReachLevel(state.level+1);
+      const currentLevelTotal = totalXpToReachLevel(state.level);
+      const progress = clamp( (state.xp - currentLevelTotal) / Math.max(1, nextLevelTotal - currentLevelTotal) * 100, 0, 100 );
+      progressEl.style.width = progress + '%';
+      levelLabel.textContent = `Level ${state.level} — ${titleForLevel(state.level)}`;
+    }
+    function titleForLevel(L){
+      if(L < 3) return 'Rookie';
+      if(L < 6) return 'Student Warrior';
+      if(L < 10) return 'Study Master';
+      return 'Legend';
+    }
+
+    function renderLog(){
+      logEl.innerHTML = state.log.map(l=>`<div>${escapeHtml(l)}</div>`).join('');
+    }
+
+    function renderAll(){
+      renderStats();
+      renderQuests();
+      renderLog();
+      lastSpin.textContent = `Last: ${state.lastSpin || '—'}`;
+      renderFlashcard();
+      // save
+      saveState(state);
+    }
+
+    /* ========== Add initial quest UI wiring ========== */
+    document.getElementById('addQuest').addEventListener('click', ()=>{
+      const title = document.getElementById('newQuestText').value.trim();
+      const xp = parseInt(document.getElementById('newQuestXP').value) || 10;
+      if(!title) return alert('Enter quest text');
+      const q = {id:genId(), title, xp, done:false};
+      state.quests.push(q);
+      saveState(state);
+      renderQuests();
+      document.getElementById('newQuestText').value = '';
+      document.getElementById('newQuestXP').value = '';
+    });
+
+    document.getElementById('resetDay').addEventListener('click', ()=>{
+      if(!confirm('Reset daily quest done flags?')) return;
+      state.quests.forEach(q=>q.done = false);
+      state.dayKey = todayKey();
+      saveState(state);
+      renderQuests();
+    });
+
+    /* ========== Helpers ========== */
+    function todayKey(){ const d=new Date(); return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}` }
+
+    function titleInitial(name){
+      if(!name) return 'U';
+      return name.trim().charAt(0).toUpperCase();
+    }
+
+    /* ========== Init ========== */
+    // set UI name/avatar
+    document.getElementById('playerName').textContent = state.name;
+    document.getElementById('avatar').textContent = titleInitial(state.name);
+
+    // initial render
+    renderAll();
+
+    /* ========== Extras: cheat functions in console for testing ========== */
+    window.__studyquest = {
+      addXP, state, xpForLevel, recalcLevel, saveState, loadState
+    };
+
+    /* ========== Small touch: flip wheel back slowly to stable position after some time ========== */
+    // keep as is
+/********************
+ * Pomodoro Timer v2
+ ********************/
+let pomoTime = 0;
+let pomoRunning = false;
+let pomoInterval = null;
+let pomoMode = 'focus'; // 'focus' or 'break'
+
+const pomoTimerEl = document.getElementById('pomoTimer');
+const pomoStatusEl = document.getElementById('pomoStatus');
+const focusInput = document.getElementById('focusTimeInput');
+const breakInput = document.getElementById('breakTimeInput');
+
+function updatePomoDisplay(){
+  const m = Math.floor(pomoTime / 60).toString().padStart(2,'0');
+  const s = (pomoTime % 60).toString().padStart(2,'0');
+  pomoTimerEl.textContent = `${m}:${s}`;
+}
+
+function pomoTick(){
+  if(pomoTime > 0){
+    pomoTime--;
+    updatePomoDisplay();
+    return;
+  }
+
+  // Session ended
+  clearInterval(pomoInterval);
+  pomoRunning = false;
+
+  if(pomoMode === 'focus'){
+    addXP(20, "Completed Focus Session");
+    markStudiedToday(); // update streak/calendar
+    playSound('done');
+    pomoStatusEl.textContent = "Focus finished! Break starting…";
+
+    pomoMode = 'break';
+    pomoTime = parseInt(breakInput.value) * 60;
+    setTimeout(startPomo, 2000); // auto start break
+  } else {
+    playSound('done');
+    pomoStatusEl.textContent = "Break finished! Ready for next focus session.";
+    pomoMode = 'focus';
+    pomoTime = parseInt(focusInput.value) * 60;
+    updatePomoDisplay();
+  }
+}
+
+function startPomo(){
+  if(pomoRunning) return;
+
+  const focusDuration = parseInt(focusInput.value) * 60;
+  const breakDuration = parseInt(breakInput.value) * 60;
+
+  if(pomoTime === 0 || pomoMode === 'focus') pomoTime = focusDuration;
+  else if(pomoMode === 'break') pomoTime = breakDuration;
+
+  pomoRunning = true;
+  pomoStatusEl.textContent = pomoMode === 'focus' ? "Focusing…" : "Break time…";
+  playSound('start');
+
+  pomoInterval = setInterval(pomoTick, 1000);
+}
+
+function resetPomo(){
+  clearInterval(pomoInterval);
+  pomoRunning = false;
+  pomoMode = 'focus';
+  pomoTime = parseInt(focusInput.value) * 60;
+  updatePomoDisplay();
+  pomoStatusEl.textContent = "Focus session ready";
+}
+
+// Button hooks
+document.getElementById('pomoStart').addEventListener('click', startPomo);
+document.getElementById('pomoReset').addEventListener('click', resetPomo);
+
+// Initial display
+pomoTime = parseInt(focusInput.value) * 60;
+updatePomoDisplay();
+
+/********************
+ * Weekly Streak & Calendar
+ ********************/
+function todayKey(){ const d=new Date(); return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}` }
+function getDateKey(date){ return `${date.getFullYear()}-${date.getMonth()+1}-${date.getDate()}` }
+
+if(!state.streak) state.streak = {current:0,longest:0,history:{}}; // initialize if missing
+
+// Call this after XP gain / daily session
+function updateStreak(){
+  const today = todayKey();
+  if(!state.streak.history[today]) {
+    state.streak.history[today] = true; // mark studied today
+    state.streak.current +=1;
+    if(state.streak.current > state.streak.longest) state.streak.longest = state.streak.current;
+
+    // Badge unlock every 5 days streak
+    if(state.streak.current % 5 === 0){
+      const bName = `Streak ${state.streak.current} Days`;
+      state.badges.push({id:genId(), name:bName});
+      logActivity(`Streak Badge Unlocked: ${bName}`);
+      playConfetti();
+    }
+
+    saveState(state);
+    renderStreak();
+    renderCalendar();
+  }
+}
+
+// Render UI
+function renderStreak(){
+  document.getElementById('streakCount').textContent = state.streak.current;
+  document.getElementById('longestStreak').textContent = state.streak.longest;
+}
+
+// Render Calendar (Current Month)
+function renderCalendar(){
+  const calEl = document.getElementById('calendar');
+  calEl.innerHTML = '';
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth();
+
+  const firstDay = new Date(year, month, 1);
+  const lastDay = new Date(year, month+1, 0);
+  const daysInMonth = lastDay.getDate();
+
+  for(let i=1;i<=daysInMonth;i++){
+    const date = new Date(year, month, i);
+    const key = getDateKey(date);
+    const cell = document.createElement('div');
+    cell.style.width='32px'; cell.style.height='32px';
+    cell.style.display='flex'; cell.style.alignItems='center'; cell.style.justifyContent='center';
+    cell.style.borderRadius='4px';
+    cell.style.fontSize='12px';
+    cell.textContent=i;
+
+    if(state.streak.history[key]) cell.style.background='#34d399'; // green
+    else cell.style.background='#f87171'; // red
+
+    calEl.appendChild(cell);
+  }
+}
+
+// Confetti Animation for streak/badge unlock
+function playConfetti(){
+  const duration = 2000;
+  const end = Date.now() + duration;
+  const colors = ['#f87171','#34d399','#60a5fa','#facc15','#a78bfa'];
+
+  (function frame(){
+    const timeLeft = end - Date.now();
+    if(timeLeft <=0) return;
+    const particle = document.createElement('div');
+    particle.style.position='fixed';
+    particle.style.left = Math.random()*window.innerWidth+'px';
+    particle.style.top = Math.random()*window.innerHeight+'px';
+    particle.style.width='8px';
+    particle.style.height='8px';
+    particle.style.background = colors[Math.floor(Math.random()*colors.length)];
+    particle.style.borderRadius='50%';
+    particle.style.zIndex=9999;
+    particle.style.opacity = 0.9;
+    document.body.appendChild(particle);
+    setTimeout(()=>particle.remove(),1500);
+    requestAnimationFrame(frame);
+  })();
+}
+
+// Hook streak update after XP gain (Pomodoro / Quests / Flashcards)
+function checkDailyStreak(){
+  // if last streak date != today, mark missed day
+  const today = todayKey();
+  const keys = Object.keys(state.streak.history);
+  if(keys.length>0){
+    const lastDay = keys.sort().slice(-1)[0];
+    if(lastDay !== today && !state.streak.history[today]){
+      // Missed day → reset streak
+      // if yesterday was not studied, reset current streak
+      const yesterday = new Date(); yesterday.setDate(yesterday.getDate()-1);
+      const yKey = getDateKey(yesterday);
+      if(!state.streak.history[yKey]){
+        state.streak.current = 0;
+      }
+      saveState(state);
+    }
+  }
+}
+
+// Initialize
+checkDailyStreak();
+renderStreak();
+renderCalendar();
+
+// Call this function whenever user completes a session
+window.markStudiedToday = updateStreak;
+
+
+/********************
+ * Sound Effects
+ ********************/
+const sounds = {
+  start: new Audio('https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3'),
+  done:  new Audio('https://assets.mixkit.co/active_storage/sfx/2773/2773-preview.mp3'),
+  click: new Audio('https://assets.mixkit.co/active_storage/sfx/2574/2574-preview.mp3'),
+};
+
+function playSound(name){
+  try { sounds[name].cloneNode(true).play(); } catch(e) {}
+}
+
+// Attach global click sound
+document.body.addEventListener('click', ()=> playSound('click'));
+
+if(pomoMode==='focus' && pomoTime===0){
+  addXP(20, "Pomodoro Focus");
+  markStudiedToday();
+}
+
+/********************
+ * Auto Quest Generator
+ ********************/
+function generateDailyQuests(){
+  const subjects = ['Math', 'Science', 'English', 'IT'];
+  const shortQuest = {id:genId(), title:`5 min ${subjects.random()}`, xp:5, done:false};
+  const mediumQuest = {id:genId(), title:`15 min ${subjects.random()}`, xp:15, done:false};
+  const longQuest = {id:genId(), title:`30 min ${subjects.random()}`, xp:25, done:false};
+
+  // replace previous auto quests
+  state.quests = state.quests.filter(q=>!q.auto); // remove previous auto
+  [shortQuest,mediumQuest,longQuest].forEach(q=> q.auto = true);
+  state.quests.push(shortQuest,mediumQuest,longQuest);
+
+  saveState(state);
+  renderQuests();
+}
+
+// Utility for random array element
+Array.prototype.random = function(){ return this[Math.floor(Math.random()*this.length)]; }
+
+// Run on app load if new day
+if(state.dayKey !== todayKey()){
+  state.dayKey = todayKey();
+  generateDailyQuests();
+}
+
+
+document.getElementById('fabAddQuest').addEventListener('click', ()=>{
+  const title = prompt("Enter quest title:");
+  if(!title) return;
+  const xp = parseInt(prompt("XP value:", "10")) || 10;
+  const q = {id:genId(), title, xp, done:false};
+  state.quests.push(q);
+  saveState(state);
+  renderQuests();
+});
+
+  </script>
+
+<div class="fab" id="fabAddQuest" title="Add Quick Quest">+</div>
+
+</body>
+</html>
